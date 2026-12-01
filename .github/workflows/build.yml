@@ -27,7 +27,23 @@ jobs:
           gradle-version: 8.7
 
       - name: Compiler l'APK debug
-        run: gradle assembleDebug --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleDebug --stacktrace --console=plain 2>&1 | tee build.log
+
+      # En cas d'échec : affiche la vraie cause tout en bas du log (au lieu de 250 lignes de pile Java)
+      - name: Résumé de l'erreur
+        if: failure()
+        run: |
+          echo "=============== CAUSE DE L'ECHEC ==============="
+          grep -nE "^e: |^w: .*error|error:|What went wrong|Execution failed for task|Caused by: " -A6 build.log | head -120 || true
+
+      - name: Garder le log complet
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
 
       - uses: actions/upload-artifact@v4
         with:
